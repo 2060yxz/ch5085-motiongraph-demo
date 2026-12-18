@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motion Graph · Code to Video · sample_019801</title>
+<style>
+  :root{--bg:#0b1020;--ink:#f2f5ff;--cyan:#4cc9f0;--lime:#b8f24d;--violet:#9b7bff;--dim:rgba(242,245,255,.55);}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC",-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1200px;margin:0 auto;padding:32px 20px 72px}
+  h1{font-size:22px;font-weight:650;letter-spacing:.2px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 24px}
+  .stage{position:relative;aspect-ratio:16/9;border:1px solid rgba(242,245,255,.12);border-radius:10px;overflow:hidden;background:#080c18}
+  .stage svg,.stage video{width:100%;height:100%;display:block}
+  .bar{display:flex;gap:12px;align-items:center;margin:12px 0 28px;flex-wrap:wrap}
+  button{background:rgba(76,201,240,.12);color:var(--ink);border:1px solid rgba(76,201,240,.45);border-radius:6px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+  button:hover{background:rgba(76,201,240,.22)}
+  input[type=range]{flex:1;min-width:200px;accent-color:var(--cyan)}
+  .t{font-variant-numeric:tabular-nums;color:var(--dim);font-size:13px;min-width:86px;text-align:right}
+  h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);margin:34px 0 12px;font-weight:600}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  td,th{border-bottom:1px solid rgba(242,245,255,.1);padding:8px 6px;text-align:left;vertical-align:top}
+  th{color:var(--dim);font-weight:500;width:200px}
+  a{color:var(--cyan)}
+  code{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:rgba(242,245,255,.07);padding:1px 5px;border-radius:4px}
+  pre{background:rgba(242,245,255,.05);border:1px solid rgba(242,245,255,.1);border-radius:8px;padding:14px;overflow:auto;font-size:13px;line-height:1.5}
+  .note{color:var(--dim);font-size:13px}
+  .tag{display:inline-block;font-size:12px;color:var(--lime);border:1px solid rgba(184,242,77,.4);border-radius:999px;padding:1px 9px;margin-right:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Motion Graph · 程序化动效 Code to Video</h1>
+  <p class="sub">
+    <span class="tag">sample_019801</span>
+    10.0 s · 1920×1080 · 30 fps · H.264 CRF18 · ClawHunt problem 5085（第 100/100 批，号段 sample_019801–sample_020000）
+  </p>
+
+  <div class="stage" id="stage"></div>
+  <div class="bar">
+    <button id="toggle">暂停</button>
+    <input id="scrub" type="range" min="0" max="10" step="0.01" value="0">
+    <span class="t" id="clock">t = 0.00 s</span>
+  </div>
+  <p class="note">上面这一帧不是录屏：页面加载 <code>scene.js</code>，每一帧都由 <code>renderAt(t)</code> 现算出 SVG，与生成 <code>demo.mp4</code> 的是同一份代码。视频是这份代码的函数。</p>
+
+  <h2>成片（同一代码渲染）</h2>
+  <div class="stage"><video src="demo.mp4" controls muted loop playsinline poster="still-t8.jpg"></video></div>
+
+  <h2>这组是怎么产出的</h2>
+  <pre>node emit_frames.js 300 frames_svg 30      # 逐帧调 renderAt(i/30) 落 SVG
+cairosvg  frames_svg/*.svg  →  frames_png/*.png   # 并行栅格化 1920×1080
+ffmpeg -framerate 30 -i frames_png/f%05d.png \
+       -c:v libx264 -preset medium -crf 18 \
+       -pix_fmt yuv420p -movflags +faststart demo.mp4</pre>
+  <p class="note">固定时间步推进，不依赖真实时钟或 <code>requestAnimationFrame</code>，所以任何人重跑这段命令都会得到同一段视频（ffmpeg PSNR 比对 ≥40 dB 视为一致）。</p>
+
+  <h2>文件</h2>
+  <table>
+    <tr><th>源码</th><td><a href="scene.js.txt">scene.js</a> —— 唯一事实源：<code>t → SVG</code>，10 秒一轮，含缓动、轨道环、遮罩转场、动力学文字</td></tr>
+    <tr><th>成片</th><td><a href="demo.mp4">demo.mp4</a>（10.0 s / 1080p30 / 约 1.7 MB）</td></tr>
+    <tr><th>静帧</th><td><a href="still-t2.jpg">t=2.99s</a> · <a href="still-t8.jpg">t=8.67s</a></td></tr>
+    <tr><th>渲染脚本</th><td><code>emit_frames.js</code> + <code>render_fast.py</code>（node 出 SVG、cairosvg 栅格化、ffmpeg 合成）</td></tr>
+  </table>
+
+  <h2>说明</h2>
+  <p class="note">这是投标 demo 单组样片，用来先立住工艺：同一管线、同一目录结构交付整批 200 组（10–30 s 40 组、30–60 s 80 组、60 s 以上 80 组）。字体 Noto Sans（OFL-1.1），无 CDN 依赖，离线可复现。</p>
+</div>
+<script src="scene.js"></script>
+<script>
+(function(){
+  const stage=document.getElementById('stage'), scrub=document.getElementById('scrub'),
+        clock=document.getElementById('clock'), toggle=document.getElementById('toggle');
+  let playing=true, t0=performance.now(), base=0;
+  function draw(t){
+    stage.innerHTML = window.renderAt(t);
+    scrub.value = t; clock.textContent = 't = ' + t.toFixed(2) + ' s';
+  }
+  function loop(now){
+    if(playing){
+      const t = ((now - t0)/1000) % 10;
+      draw(t);
+    }
+    requestAnimationFrame(loop);
+  }
+  draw(0); requestAnimationFrame(loop);
+  scrub.addEventListener('input', e=>{ const t=parseFloat(e.target.value); playing=false; toggle.textContent='播放'; draw(t); });
+  toggle.addEventListener('click', ()=>{
+    playing=!playing; toggle.textContent = playing?'暂停':'播放';
+    if(playing){ t0 = performance.now() - parseFloat(scrub.value)*1000; }
+  });
+})();
+</script>
+</body>
+</html>
